@@ -1,0 +1,86 @@
+;===========================================================================
+; iaLPSS2_UART2_GLK.inf - UART Intel LPSS (Gemini Lake) pour Windows 7 x64
+;
+; Remplace iaLPSS2_UART2_GLK.inf (qui depend de SerCx2 et de KMDF 1.13).
+; Pas de port COM : acces par IOCTL_GLK_UART_*, mode polled.
+;===========================================================================
+
+[Version]
+Signature       = "$WINDOWS NT$"
+Class           = System
+ClassGuid       = {4D36E97D-E325-11CE-BFC1-08002BE10318}
+Provider        = %ProviderName%
+CatalogFile     = iaLPSS2_UART2_GLK.cat
+DriverVer       = 11/15/2026,30.100.1744.1
+PnpLockdown     = 1
+
+[DestinationDirs]
+DefaultDestDir  = 12
+
+[SourceDisksNames]
+1 = %DiskName%,,,""
+
+[SourceDisksFiles]
+iaLPSS2_UART2.sys = 1,,
+
+[Manufacturer]
+%Intel%  = GlkUart, NTamd64.6.1
+
+[GlkUart.NTamd64.6.1]
+%Uart0.DeviceDesc% = GlkUart_Install, PCI\VEN_8086&DEV_31BC
+%Uart1.DeviceDesc% = GlkUart_Install, PCI\VEN_8086&DEV_31BE
+%Uart2.DeviceDesc% = GlkUart_Install, PCI\VEN_8086&DEV_31C0
+%Uart3.DeviceDesc% = GlkUart_Install, PCI\VEN_8086&DEV_31EE
+
+[GlkUart_Install.NT]
+CopyFiles = GlkUart_CopyFiles
+AddReg    = GlkUart_Params
+
+[GlkUart_CopyFiles]
+iaLPSS2_UART2.sys,,,0x00000020
+
+[GlkUart_Install.NT.Services]
+AddService = glk_uart, %SPSVCINST_ASSOCSERVICE%, GlkUart_Service_Inst
+
+[GlkUart_Install.NT.Wdf]
+KmdfService = glk_uart, GlkUart_Wdf_Inst
+
+[GlkUart_Wdf_Inst]
+KmdfLibraryVersion = 1.9
+
+[GlkUart_Service_Inst]
+DisplayName    = %SvcDesc%
+ServiceType    = 1
+StartType      = 3
+ErrorControl   = 1
+ServiceBinary  = %12%\iaLPSS2_UART2.sys
+
+;---------------------------------------------------------------------------
+; Parametres par defaut (cle "Device Parameters" du peripherique).
+;
+; Sur GLK les registres 16550 sont espaces de 4 octets et accessibles en
+; 32 bits (RegShift = 2, RegWidth = 4). Si le bloc ne repond pas, essayer
+; RegShift = 0 / RegWidth = 1.
+;---------------------------------------------------------------------------
+[GlkUart_Params]
+HKR,,InputClockHz,   %REG_DWORD%, 0x05F5E100   ; 100 MHz
+HKR,,BaudRate,       %REG_DWORD%, 0x0001C200   ; 115200
+HKR,,RegShift,       %REG_DWORD%, 0x00000002
+HKR,,RegWidth,       %REG_DWORD%, 0x00000004
+HKR,,LpssPrivOffset, %REG_DWORD%, 0x00000800
+HKR,,LpssResetOffset,%REG_DWORD%, 0x00000204
+HKR,,LpssResetMask,  %REG_DWORD%, 0x00000006
+HKR,,LpssClockOffset,%REG_DWORD%, 0x00000000   ; 0 = ne pas toucher
+HKR,,LpssClockValue, %REG_DWORD%, 0x00000000
+HKR,,TimeoutMs,      %REG_DWORD%, 0x000003E8   ; 1000 ms
+
+[Strings]
+SPSVCINST_ASSOCSERVICE = 0x00000002
+ProviderName    = "SoffQoffWord"
+Intel            = "Intel"
+SvcDesc          = "Intel(R) Serial IO UART Driver v2"
+Uart0.DeviceDesc = "Intel(R) Serial IO UART Host Controller - 31BC"
+Uart1.DeviceDesc = "Intel(R) Serial IO UART Host Controller - 31BE"
+Uart2.DeviceDesc = "Intel(R) Serial IO UART Host Controller - 31C0"
+Uart3.DeviceDesc = "Intel(R) Serial IO UART Host Controller - 31EE"
+DiskName        = "Intel(R) Serial IO Installation Disk"
